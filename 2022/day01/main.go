@@ -5,9 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
-
-	"golang.org/x/exp/constraints"
-	"golang.org/x/exp/slices"
+	"slices"
+	"cmp"
 )
 
 const input1 = `1000
@@ -67,8 +66,8 @@ func ParseInput(input string) ([]Elf, error) {
 }
 
 func SumTopN(elves []Elf, n int) Energy {
-	slices.SortFunc(elves, func(a, b Elf) bool {
-		return a.Total > b.Total
+	slices.SortFunc(elves, func(a, b Elf) int {
+		return int(a.Total - b.Total)
 	})
 
 	var total Energy
@@ -102,7 +101,7 @@ func run() error {
 	return nil
 }
 
-func Max[T constraints.Ordered](a, b T) T {
+func Max[T cmp.Ordered](a, b T) T {
 	if a > b {
 		return a
 	}
