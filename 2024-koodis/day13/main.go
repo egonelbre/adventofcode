@@ -15,8 +15,8 @@ func main() {
 	need2 := 0
 	need1 := 0
 
-	messsages := strings.Split(data, "----------------------------------\n")
-	for _, message := range messsages {
+	messsages := strings.SplitSeq(data, "----------------------------------\n")
+	for message := range messsages {
 		message = strings.TrimSpace(message)
 		if message == "" {
 			continue

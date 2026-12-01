@@ -91,7 +91,7 @@ func (wire Wire) Walk(at Vector, fn func(AbsoluteSegment, int64)) {
 func ParseWire(s string) (Wire, error) {
 	s = strings.TrimSpace(s)
 	var wire Wire
-	for _, s := range strings.Split(s, ",") {
+	for s := range strings.SplitSeq(s, ",") {
 		if s == "" {
 			continue
 		}

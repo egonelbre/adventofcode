@@ -16,36 +16,40 @@ func main() {
 
 	type Category struct {
 		Height string
-		Age string
-		Cloth string
+		Age    string
+		Cloth  string
 	}
 
 	allowedPeople := map[Category]bool{}
-	for _, line := range strings.Split(database, "\n") {
+	for line := range strings.SplitSeq(database, "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" { continue }
+		if line == "" {
+			continue
+		}
 
 		tokens := strings.Split(line, "-")
 		allowedPeople[Category{
 			Height: tokens[1],
-			Age: tokens[2],
-			Cloth: tokens[3],
+			Age:    tokens[2],
+			Cloth:  tokens[3],
 		}] = true
 	}
 
 	rx := regexp.MustCompile(`(\d+) cm, (\d+) aastat vana, seljas on (.*)`)
 
 	allowed, disallowed := 0, 0
-	for _, line := range strings.Split(input, "\n") {
+	for line := range strings.SplitSeq(input, "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" { continue }
+		if line == "" {
+			continue
+		}
 
 		match := rx.FindStringSubmatch(line)
 
 		cat := Category{
 			Height: match[1],
-			Age: match[2],
-			Cloth: match[3],
+			Age:    match[2],
+			Cloth:  match[3],
 		}
 		fmt.Println(cat)
 

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -93,7 +94,7 @@ func NewUniverse() *Universe {
 
 func ParseUniverse(input string) (*Universe, error) {
 	universe := NewUniverse()
-	for _, orbitdef := range strings.Split(input, "\n") {
+	for orbitdef := range strings.SplitSeq(input, "\n") {
 		orbitdef = strings.TrimSpace(orbitdef)
 		if orbitdef == "" {
 			continue
@@ -134,12 +135,7 @@ type Object struct {
 }
 
 func (planet *Object) HasSatellite(satellite *Object) bool {
-	for _, x := range planet.Satellites {
-		if x == satellite {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(planet.Satellites, satellite)
 }
 
 func (planet *Object) EnsureSatellite(satellite *Object) {

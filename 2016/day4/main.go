@@ -115,7 +115,7 @@ func main() {
 	fmt.Printf("%v\n", Parse(`totally-real-room-200[decoy]`).IsValid())
 
 	sum := 0
-	for _, line := range strings.Split(input, "\n") {
+	for line := range strings.SplitSeq(input, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

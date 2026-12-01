@@ -94,7 +94,7 @@ func main() {
 
 func builttostr(v uint32) string {
 	s := ""
-	for k := 0; k < 32; k++ {
+	for k := range 32 {
 		if v&(1<<k) != 0 {
 			if s != "" {
 				s += ", "

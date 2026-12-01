@@ -21,7 +21,7 @@ func (z *V2) Move(v V2, n int) {
 func Walk(input string) V2 {
 	pos := V2{0, 0}
 	dir := V2{0, 1}
-	for _, cmd := range strings.Split(input, ", ") {
+	for cmd := range strings.SplitSeq(input, ", ") {
 		if cmd[0] == 'L' {
 			dir.Left()
 		} else {
@@ -40,14 +40,14 @@ func Walk2(input string) V2 {
 	dir := V2{0, 1}
 
 	visited[pos]++
-	for _, cmd := range strings.Split(input, ", ") {
+	for cmd := range strings.SplitSeq(input, ", ") {
 		if cmd[0] == 'L' {
 			dir.Left()
 		} else {
 			dir.Right()
 		}
 		n, _ := strconv.Atoi(cmd[1:])
-		for k := 0; k < n; k++ {
+		for range n {
 			pos.Move(dir, 1)
 			visited[pos]++
 			if visited[pos] >= 2 {

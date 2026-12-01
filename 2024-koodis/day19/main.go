@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -12,7 +13,7 @@ func main() {
 	flag.Parse()
 	data := string(must(os.ReadFile(flag.Arg(0))))
 	values := []int{}
-	for _, v := range strings.Split(data, ", ") {
+	for v := range strings.SplitSeq(data, ", ") {
 		values = append(values, must(strconv.Atoi(v)))
 	}
 
@@ -44,8 +45,8 @@ func main() {
 		nodes = append(nodes, n)
 	}
 
-	for i := len(nodes) - 1; i >= 0; i-- {
-		node := nodes[i]
+	for _, node := range slices.Backward(nodes) {
+
 		for _, smaller := range node.smaller {
 			node.dist = max(node.dist, 1+smaller.dist)
 		}

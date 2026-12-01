@@ -43,7 +43,7 @@ func main() {
 
 func Run(num Number, pattern []int8, steps int, limit int) Number {
 	fmt.Println("S", 0, num.StringN(limit))
-	for i := 0; i < steps; i++ {
+	for i := range steps {
 		num = num.FFT(pattern)
 		fmt.Println("S", i+1, num.StringN(limit))
 	}

@@ -12,7 +12,7 @@ var rxChemical = regexp.MustCompile(`\b(\d+)\s+([A-Z]+)\b`)
 func Parse(input string) (*Reactions, error) {
 	reactions := NewReactions()
 
-	for _, line := range strings.Split(input, "\n") {
+	for line := range strings.SplitSeq(input, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

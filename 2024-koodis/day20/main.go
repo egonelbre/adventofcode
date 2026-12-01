@@ -47,7 +47,7 @@ func main() {
 
 		fromnode := ensure(from)
 
-		for _, to := range strings.Split(destinations, "| ; |") {
+		for to := range strings.SplitSeq(destinations, "| ; |") {
 			city, time, ok := strings.Cut(to, " - ")
 			if !ok {
 				panic("not ok")

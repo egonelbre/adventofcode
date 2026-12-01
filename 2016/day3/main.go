@@ -23,7 +23,7 @@ type Data [][3]int
 
 func ReadData(input string) Data {
 	data := Data{}
-	for _, line := range strings.Split(input, "\n") {
+	for line := range strings.SplitSeq(input, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

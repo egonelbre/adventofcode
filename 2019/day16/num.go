@@ -20,7 +20,7 @@ func NumberFromString(s string) Number {
 
 func (a Number) Repeat(n int) Number {
 	r := Number{}
-	for i := 0; i < n; i++ {
+	for range n {
 		r.Digits = append(r.Digits, a.Digits...)
 	}
 	return r

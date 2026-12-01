@@ -15,7 +15,7 @@ func main() {
 
 	people := []Person{}
 
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		line = strings.TrimSpace(line)
 		if len(line) == 0 {
 			continue
@@ -24,7 +24,7 @@ func main() {
 		name, times, _ := strings.Cut(line, ": ")
 		person := Person{}
 		person.Name = name
-		for _, job := range strings.Split(times, ";") {
+		for job := range strings.SplitSeq(times, ";") {
 			jobname, time, _ := strings.Cut(job, "-")
 			minutes := must(strconv.Atoi(strings.TrimSuffix(time, " min")))
 

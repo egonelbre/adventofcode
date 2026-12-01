@@ -26,8 +26,7 @@ func main() {
 
 	cars := []*Car{}
 nextWeight:
-	for weighti := len(weights) - 1; weighti >= 0; weighti-- {
-		weight := weights[weighti]
+	for weighti, weight := range slices.Backward(weights) {
 
 		for _, car := range cars {
 			if car.Total+weight <= capacity {

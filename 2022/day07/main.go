@@ -241,7 +241,7 @@ func (info *FileInfo) OriginalStat() string {
 
 func parseLS(out CommandOutput) (Command, error) {
 	ls := LS{}
-	for _, line := range strings.Split(out.Output, "\n") {
+	for line := range strings.SplitSeq(out.Output, "\n") {
 		if line == "" {
 			continue
 		}

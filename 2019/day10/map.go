@@ -52,7 +52,7 @@ func NewMap(size Vector) *Map {
 func ParseMap(lines string) (*Map, error) {
 	m := &Map{}
 
-	for _, line := range strings.Split(lines, "\n") {
+	for line := range strings.SplitSeq(lines, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

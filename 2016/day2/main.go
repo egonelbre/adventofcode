@@ -76,15 +76,15 @@ func PadHex() Pad {
 }
 
 func Run(pad Pad, input string) string {
-	r := ""
-	for _, line := range strings.Split(input, "\n") {
+	var r strings.Builder
+	for line := range strings.SplitSeq(input, "\n") {
 		for _, r := range line {
 			pad.Move(Offset(r))
 		}
-		r += pad.Value()
+		r.WriteString(pad.Value())
 	}
 
-	return r
+	return r.String()
 }
 
 func main() {

@@ -25,7 +25,7 @@ func main() {
 	naabrid = strings.TrimSpace(naabrid)
 
 	eventcost := map[string]int{}
-	for _, event := range strings.Split(syndmused, "\n") {
+	for event := range strings.SplitSeq(syndmused, "\n") {
 		event = strings.TrimSpace(event)
 		if event == "" {
 			continue
@@ -40,7 +40,7 @@ func main() {
 
 	kahtlased := 0
 
-	for _, naaber := range strings.Split(naabrid, "\n") {
+	for naaber := range strings.SplitSeq(naabrid, "\n") {
 		naaber = strings.TrimSpace(naaber)
 		if naaber == "" {
 			continue
@@ -52,7 +52,7 @@ func main() {
 		}
 
 		total := 0
-		for _, event := range strings.Split(events, ", ") {
+		for event := range strings.SplitSeq(events, ", ") {
 			cost, ok := eventcost[event]
 			if !ok {
 				panic(fmt.Sprintf("%q\n%q\n", naaber, event))

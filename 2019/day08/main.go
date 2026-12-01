@@ -1,5 +1,7 @@
 package main
 
+import "slices"
+
 import "fmt"
 
 func main() {
@@ -20,8 +22,8 @@ func main() {
 	composite := NewImage(leastDense.Width, leastDense.Height)
 	composite.Fill(Transparent)
 
-	for i := len(layers) - 1; i >= 0; i-- {
-		layers[i].DrawTo(composite)
+	for _, layer := range slices.Backward(layers) {
+		layer.DrawTo(composite)
 	}
 
 	composite.Print()
