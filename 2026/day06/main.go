@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	. "github.com/egonelbre/adventofcode/math"
 	"github.com/egonelbre/adventofcode/must"
 )
 
@@ -239,8 +240,7 @@ func combinedFriend(as, bs []Light) (c Light, nas, nbs []Light) {
 }
 
 type (
-	Vector struct{ X, Y int }
-	Grid   struct {
+	Grid struct {
 		Size Vector
 		Data []Light
 	}
@@ -300,27 +300,4 @@ func (g *Grid) Set(p Vector, r Light) (ok bool) {
 	}
 	g.Data[p.Y*g.Size.X+p.X] = r
 	return true
-}
-
-func (a Vector) Add(b Vector) Vector {
-	return Vector{a.X + b.X, a.Y + b.Y}
-}
-
-func (a Vector) Mul(b Vector) Vector {
-	return Vector{a.X * b.X, a.Y * b.Y}
-}
-
-func (a Vector) MulX(r1, r2 Vector) Vector {
-	return Vector{
-		X: a.X*r1.X + a.X*r1.Y,
-		Y: a.Y*r2.X + a.Y*r2.Y,
-	}
-}
-
-func (a Vector) Sub(b Vector) Vector {
-	return Vector{a.X - b.X, a.Y - b.Y}
-}
-
-func (a Vector) Swap() Vector {
-	return Vector{X: a.Y, Y: a.X}
 }

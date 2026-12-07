@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	. "github.com/egonelbre/adventofcode/math"
 	"github.com/egonelbre/adventofcode/must"
 )
 
@@ -71,7 +72,7 @@ func process2(grid *Grid) {
 	count := 0
 	for y := 0; y < grid.Size.Y; y++ {
 		for x := 0; x < grid.Size.X; x++ {
-			at := Vector{x, y}
+			at := Vector{X: x, Y: y}
 			tl, _ := grid.At(at)
 			if tl != '#' {
 				continue
@@ -104,12 +105,6 @@ func process2(grid *Grid) {
 		}
 	}
 	fmt.Println("count+rot: ", count)
-}
-
-type Vector struct{ X, Y int }
-
-func (a Vector) Add(b Vector) Vector {
-	return Vector{a.X + b.X, a.Y + b.Y}
 }
 
 type Grid struct {
