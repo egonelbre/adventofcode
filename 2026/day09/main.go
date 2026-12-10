@@ -8,8 +8,10 @@ import (
 	"iter"
 	"maps"
 	"os"
+	"runtime/pprof"
 	"slices"
 	"strings"
+	"time"
 
 	. "github.com/egonelbre/adventofcode/math"
 	"github.com/egonelbre/adventofcode/must"
@@ -22,6 +24,15 @@ type Pair struct {
 }
 
 func main() {
+	go func() {
+		f, _ := os.Create("cpu.prof")
+		defer f.Close()
+		pprof.StartCPUProfile(f)
+		time.Sleep(30 * time.Second)
+		pprof.StopCPUProfile()
+		fmt.Println("profile written")
+	}()
+
 	flag.Parse()
 	pairs := ParsePairs(flag.Args())
 
@@ -103,14 +114,11 @@ func repair(g *Grid[Tile], inpath *Grid[bool], pre, at Vector) bool {
 
 	// is it already determined?
 	if current != Damaged {
-		for _, offset := range tileEnds[current] {
-			next := at.Add(offset)
-			if next == pre {
-				continue
-			}
-			if repair(g, inpath, at, next) {
-				return true
-			}
+		dir := at.Sub(pre)
+		offset := current.Next(dir)
+		next := at.Add(offset)
+		if repair(g, inpath, at, next) {
+			return true
 		}
 		inpath.Set(at, false)
 		return false
@@ -131,6 +139,8 @@ func repair(g *Grid[Tile], inpath *Grid[bool], pre, at Vector) bool {
 
 func TileOptions(g *Grid[Tile], pre, at Vector) iter.Seq2[Tile, Vector] {
 	return func(yield func(Tile, Vector) bool) {
+		dir := at.Sub(pre)
+
 		top, _ := g.At(Vector{X: at.X, Y: at.Y - 1})
 		t := top.ToBottom()
 
@@ -143,37 +153,36 @@ func TileOptions(g *Grid[Tile], pre, at Vector) iter.Seq2[Tile, Vector] {
 		right, _ := g.At(Vector{X: at.X + 1, Y: at.Y})
 		r := right.ToLeft()
 
-		done := false
-		match := func(tile Tile, x, y, z, w Maybe) {
-			if done {
+		if tile := CornerF; mand(-t, r, b, -l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
 				return
-			}
-			if !mand(x, y, z, w) {
-				return
-			}
-
-			ends := tileEnds[tile]
-			if next := at.Add(ends[0]); next != pre {
-				if !yield(tile, next) {
-					done = true
-					return
-				}
-			}
-
-			if next := at.Add(ends[1]); next != pre {
-				if !yield(tile, next) {
-					done = true
-					return
-				}
 			}
 		}
-
-		match(CornerF, -t, r, b, -l)
-		match(Corner7, -t, -r, b, l)
-		match(CornerL, t, r, -b, -l)
-		match(CornerJ, t, -r, -b, l)
-		match(Horizontal, -t, r, -b, l)
-		match(Vertical, t, -r, b, -l)
+		if tile := Corner7; mand(-t, -r, b, l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
+				return
+			}
+		}
+		if tile := CornerL; mand(t, r, -b, -l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
+				return
+			}
+		}
+		if tile := CornerJ; mand(t, -r, -b, l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
+				return
+			}
+		}
+		if tile := Horizontal; mand(-t, r, -b, l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
+				return
+			}
+		}
+		if tile := Vertical; mand(t, -r, b, -l) {
+			if !yield(tile, at.Add(tile.Next(dir))) {
+				return
+			}
+		}
 	}
 }
 
@@ -330,6 +339,48 @@ var tileEnds = [...][2]Vector{
 	Corner7:    {{X: -1, Y: +0}, {X: +0, Y: +1}},
 	CornerL:    {{X: +1, Y: +0}, {X: +0, Y: -1}},
 	CornerJ:    {{X: -1, Y: +0}, {X: +0, Y: -1}},
+}
+
+func (tile Tile) Next(in Vector) Vector {
+	switch tile {
+	case Vertical:
+		if in.Y == -1 {
+			return Vector{Y: -1}
+		} else {
+			return Vector{Y: 1}
+		}
+	case Horizontal:
+		if in.X == -1 {
+			return Vector{X: -1}
+		} else {
+			return Vector{X: 1}
+		}
+	case CornerF:
+		if in.Y == -1 {
+			return Vector{X: 1}
+		} else {
+			return Vector{Y: 1}
+		}
+	case Corner7:
+		if in.Y == -1 {
+			return Vector{X: -1}
+		} else {
+			return Vector{Y: 1}
+		}
+	case CornerL:
+		if in.Y == 1 {
+			return Vector{X: 1}
+		} else {
+			return Vector{Y: -1}
+		}
+	case CornerJ:
+		if in.Y == 1 {
+			return Vector{X: -1}
+		} else {
+			return Vector{Y: -1}
+		}
+	}
+	panic("invalid")
 }
 
 func (tile Tile) ToLeft() Maybe {
