@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"flag"
 	"fmt"
+	"iter"
 	"maps"
 	"os"
 	"slices"
@@ -17,6 +18,7 @@ import (
 type Pair struct {
 	Input  string
 	Deduce string
+	Repair string
 }
 
 func main() {
@@ -45,6 +47,20 @@ func main() {
 			}
 		}
 
+		Repair(base)
+		fmt.Println("repaired:")
+		fmt.Print(base, "\n")
+
+		if pair.Repair != "" {
+			repair := ParseGrid(pair.Repair)
+			if !base.Eq(repair) {
+				fmt.Println("wrong result for repair, expected:")
+				fmt.Println(repair)
+			} else {
+				fmt.Println("repair ok")
+			}
+		}
+
 		fmt.Println("cost:", Cost(base))
 	}
 }
@@ -56,15 +72,123 @@ func Deduce(g *Grid[Tile]) {
 		if !changed {
 			break
 		}
-		/*
-			fmt.Println("----", step)
-			fmt.Println(g)
-			if !changed {
-				fmt.Println("no change")
-				break
-			}
-		*/
 	}
+}
+
+func Repair(g *Grid[Tile]) {
+	inpath := NewGrid[bool](g.Size)
+	if !repair(g, inpath, Vector{Y: 1}, Vector{X: 0, Y: 0}) {
+		panic("repair finished without completion")
+	}
+}
+
+func repair(g *Grid[Tile], inpath *Grid[bool], pre, at Vector) bool {
+	// have we already visited the location?
+	seen, _ := inpath.At(at)
+	if seen {
+		if !IsDamaged(g) {
+			return true
+		}
+		// a loop or dead end
+		return false
+	}
+
+	// mark it as being in the current path
+	inpath.Set(at, true)
+
+	current, _ := g.At(at)
+	if current == Obstruction {
+		panic("should not happen")
+	}
+
+	// is it already determined?
+	if current != Damaged {
+		for _, offset := range tileEnds[current] {
+			next := at.Add(offset)
+			if next == pre {
+				continue
+			}
+			if repair(g, inpath, at, next) {
+				return true
+			}
+		}
+		inpath.Set(at, false)
+		return false
+	}
+
+	for tile, next := range TileOptions(g, pre, at) {
+		g.Set(at, tile)
+		if repair(g, inpath, at, next) {
+			return true
+		}
+	}
+
+	g.Set(at, Damaged)
+
+	inpath.Set(at, false)
+	return false
+}
+
+func TileOptions(g *Grid[Tile], pre, at Vector) iter.Seq2[Tile, Vector] {
+	return func(yield func(Tile, Vector) bool) {
+		top, _ := g.At(Vector{X: at.X, Y: at.Y - 1})
+		t := top.ToBottom()
+
+		bottom, _ := g.At(Vector{X: at.X, Y: at.Y + 1})
+		b := bottom.ToTop()
+
+		left, _ := g.At(Vector{X: at.X - 1, Y: at.Y})
+		l := left.ToRight()
+
+		right, _ := g.At(Vector{X: at.X + 1, Y: at.Y})
+		r := right.ToLeft()
+
+		done := false
+		match := func(tile Tile, x, y, z, w Maybe) {
+			if done {
+				return
+			}
+			if !mand(x, y, z, w) {
+				return
+			}
+
+			ends := tileEnds[tile]
+			if next := at.Add(ends[0]); next != pre {
+				if !yield(tile, next) {
+					done = true
+					return
+				}
+			}
+
+			if next := at.Add(ends[1]); next != pre {
+				if !yield(tile, next) {
+					done = true
+					return
+				}
+			}
+		}
+
+		match(CornerF, -t, r, b, -l)
+		match(Corner7, -t, -r, b, l)
+		match(CornerL, t, r, -b, -l)
+		match(CornerJ, t, -r, -b, l)
+		match(Horizontal, -t, r, -b, l)
+		match(Vertical, t, -r, b, -l)
+	}
+}
+
+// maybe-and returns true when none of the arguments are false.
+func mand(x, y, z, w Maybe) bool {
+	return x != False && y != False && z != False && w != False
+}
+
+func IsDamaged(g *Grid[Tile]) bool {
+	for _, tile := range g.Data {
+		if tile.IsDamaged() {
+			return true
+		}
+	}
+	return false
 }
 
 func Cost(g *Grid[Tile]) int {
@@ -117,12 +241,12 @@ func deduceAt(g *Grid[Tile], v Vector) (changed bool) {
 	r := right.ToLeft()
 
 	// blocked off corners
-	match(&changed, tile, CornerF, ^t, ^l)
-	match(&changed, tile, Corner7, ^t, ^r)
-	match(&changed, tile, CornerL, ^b, ^l)
-	match(&changed, tile, CornerJ, ^b, ^r)
-	match(&changed, tile, Horizontal, ^t, ^b)
-	match(&changed, tile, Vertical, ^l, ^r)
+	match(&changed, tile, CornerF, -t, -l)
+	match(&changed, tile, Corner7, -t, -r)
+	match(&changed, tile, CornerL, -b, -l)
+	match(&changed, tile, CornerJ, -b, -r)
+	match(&changed, tile, Horizontal, -t, -b)
+	match(&changed, tile, Vertical, -l, -r)
 
 	// singular connections
 	match(&changed, tile, CornerF, b, r)
@@ -176,8 +300,8 @@ type Maybe int8
 
 const (
 	Unknown = 0
-	False   = -2
-	True    = 2
+	False   = -1
+	True    = 1
 )
 
 func (m Maybe) IsTrue() bool {
@@ -197,6 +321,15 @@ func (m Maybe) String() string {
 	} else {
 		return "0"
 	}
+}
+
+var tileEnds = [...][2]Vector{
+	Vertical:   {{X: +0, Y: -1}, {X: +0, Y: +1}},
+	Horizontal: {{X: -1, Y: +0}, {X: +1, Y: +0}},
+	CornerF:    {{X: +1, Y: +0}, {X: +0, Y: +1}},
+	Corner7:    {{X: -1, Y: +0}, {X: +0, Y: +1}},
+	CornerL:    {{X: +1, Y: +0}, {X: +0, Y: -1}},
+	CornerJ:    {{X: -1, Y: +0}, {X: +0, Y: -1}},
 }
 
 func (tile Tile) ToLeft() Maybe {
@@ -297,6 +430,10 @@ func ParsePairs(xs []string) []Pair {
 			p := byname[name]
 			p.Deduce = x
 			byname[name] = p
+		} else if name, ok := strings.CutSuffix(x, ".repair.txt"); ok {
+			p := byname[name]
+			p.Repair = x
+			byname[name] = p
 		} else if name, ok := strings.CutSuffix(x, ".txt"); ok {
 			p := byname[name]
 			p.Input = x
@@ -312,27 +449,4 @@ func ParsePairs(xs []string) []Pair {
 	})
 
 	return pairs
-}
-
-func count(x, y, z, w Maybe) (r int) {
-	if x.IsTrue() {
-		r++
-	}
-	if y.IsTrue() {
-		r++
-	}
-	if z.IsTrue() {
-		r++
-	}
-	if w.IsTrue() {
-		r++
-	}
-	return r
-}
-
-func btoi(v bool) int {
-	if v {
-		return 1
-	}
-	return 0
 }
