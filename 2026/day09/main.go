@@ -58,6 +58,10 @@ func main() {
 			}
 		}
 
+		Narrow(base)
+		fmt.Println("narrowed:")
+		fmt.Print(base, "\n")
+
 		Repair(base)
 		fmt.Println("repaired:")
 		fmt.Print(base, "\n")
@@ -91,6 +95,40 @@ func Repair(g *Grid[Tile]) {
 	if !repair(g, inpath, Vector{Y: 1}, Vector{X: 0, Y: 0}) {
 		panic("repair finished without completion")
 	}
+}
+
+func Narrow(g *Grid[Tile]) {
+	for step := 0; ; step++ {
+		if narrowStep(g) == 0 {
+			break
+		}
+	}
+}
+
+func narrowStep(g *Grid[Tile]) (changed int) {
+	var v Vector
+	for v.Y = 0; v.Y < g.Size.Y; v.Y++ {
+		for v.X = 0; v.X < g.Size.X; v.X++ {
+			if narrowAt(g, v) {
+				changed++
+			}
+		}
+	}
+	return changed
+}
+
+func narrowAt(g *Grid[Tile], at Vector) bool {
+	c, t, r, b, l := g.Neighbors(at)
+	narrowed := c & constraint(t, r, b, l)
+	if narrowed != c {
+		g.MustSet(at, narrowed)
+		return true
+	}
+	return false
+}
+
+func constraint(t, r, b, l Tile) Tile {
+	return ((t&0b0010)<<2 | (r&0b0001)<<2 | (b&0b1000)>>2 | (l&0b0100)>>2)
 }
 
 func repair(g *Grid[Tile], inpath *Grid[bool], pre, at Vector) bool {
