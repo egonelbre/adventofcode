@@ -9,10 +9,8 @@ import (
 	"maps"
 	"math/bits"
 	"os"
-	"runtime/pprof"
 	"slices"
 	"strings"
-	"time"
 
 	. "github.com/egonelbre/adventofcode/math"
 	"github.com/egonelbre/adventofcode/must"
@@ -25,15 +23,6 @@ type Pair struct {
 }
 
 func main() {
-	go func() {
-		f, _ := os.Create("cpu.prof")
-		defer f.Close()
-		pprof.StartCPUProfile(f)
-		time.Sleep(30 * time.Second)
-		pprof.StopCPUProfile()
-		fmt.Println("profile written")
-	}()
-
 	flag.Parse()
 	pairs := ParsePairs(flag.Args())
 
@@ -85,17 +74,12 @@ func main() {
 }
 
 func Deduce(g *Grid[Tile]) {
-	for step := 0; ; step++ {
-		_ = step
-		changed := deduceStep(g)
-		if !changed {
-			break
-		}
+	for deduceStep(g) {
 	}
 }
 
 func Narrow(g *Grid[Tile]) bool {
-	for step := 0; ; step++ {
+	for {
 		changed, ok := narrowStep(g)
 		if !ok {
 			return false
@@ -201,9 +185,6 @@ func CountLoops(g *Grid[Tile]) (loops int) {
 func checkLoop(g *Grid[Tile], checked Set[Vector], at Vector, tile Tile) bool {
 	checked.Add(at)
 
-	if !tile.IsFixed() {
-		return false
-	}
 	if !tile.IsComplete() {
 		return false
 	}
@@ -322,10 +303,7 @@ func constrain(t, r, d, l Tile) Tile {
 }
 
 func Repair(g *Grid[Tile]) {
-	for step := 0; ; step++ {
-		if repairPass(g) == 0 {
-			return
-		}
+	for repairPass(g) > 0 {
 	}
 }
 
@@ -496,48 +474,10 @@ var byteToTile = [...]Tile{
 	'J': CornerJ,
 }
 
-func (tile Tile) IsDamaged() bool { return tile == Damaged }
-
 // CompleteDirs returns the directions a complete tile points at
 func (tile Tile) CompleteDirs() (a, b Tile) {
 	higher := tile & (tile - 1)
 	return higher, tile &^ higher
-}
-
-type Maybe int8
-
-const (
-	Unknown = 0
-	False   = -1
-	True    = 1
-)
-
-func (m Maybe) IsTrue() bool {
-	return m > 0
-}
-
-func (m Maybe) IsFalse() bool {
-	return m < 0
-}
-
-func (m Maybe) String() string {
-	if m == 0 {
-		return "?"
-	}
-	if m.IsTrue() {
-		return "1"
-	} else {
-		return "0"
-	}
-}
-
-var tileEnds = [...][2]Vector{
-	Vertical:   {{X: +0, Y: -1}, {X: +0, Y: +1}},
-	Horizontal: {{X: -1, Y: +0}, {X: +1, Y: +0}},
-	CornerF:    {{X: +1, Y: +0}, {X: +0, Y: +1}},
-	Corner7:    {{X: -1, Y: +0}, {X: +0, Y: +1}},
-	CornerL:    {{X: +1, Y: +0}, {X: +0, Y: -1}},
-	CornerJ:    {{X: -1, Y: +0}, {X: +0, Y: -1}},
 }
 
 var tileToRune = [...]string{
