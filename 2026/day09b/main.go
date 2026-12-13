@@ -66,6 +66,7 @@ func main() {
 		PrintSegments(base)
 
 		Repair(base)
+
 		fmt.Println("repaired:")
 		fmt.Print(base, "\n")
 
@@ -93,10 +94,14 @@ func Deduce(g *Grid[Tile]) {
 	}
 }
 
-func Narrow(g *Grid[Tile]) {
+func Narrow(g *Grid[Tile]) bool {
 	for step := 0; ; step++ {
-		if narrowStep(g) == 0 {
-			break
+		changed, ok := narrowStep(g)
+		if !ok {
+			return false
+		}
+		if changed == 0 {
+			return true
 		}
 	}
 }
@@ -173,6 +178,26 @@ func discoverSegment(g *Grid[Tile], at Vector, tile Tile) (seg Segment) {
 	return seg
 }
 
+func CountLoops(g *Grid[Tile]) (loops int) {
+	walked := NewSet[Vector]()
+	for at, tile := range g.All() {
+		if walked.Has(at) {
+			continue
+		}
+
+		walked.Add(at)
+		if !tile.IsComplete() {
+			continue
+		}
+
+		if checkLoop(g, walked, at, *tile) {
+			loops++
+		}
+	}
+
+	return loops
+}
+
 func checkLoop(g *Grid[Tile], checked Set[Vector], at Vector, tile Tile) bool {
 	checked.Add(at)
 
@@ -224,31 +249,42 @@ func Walk(g *Grid[Tile], dir Tile, at Vector) iter.Seq2[Vector, Tile] {
 	}
 }
 
-func narrowStep(g *Grid[Tile]) (changed int) {
+func narrowStep(g *Grid[Tile]) (changed int, ok bool) {
 	var v Vector
 	for v.Y = 0; v.Y < g.Size.Y; v.Y++ {
 		for v.X = 0; v.X < g.Size.X; v.X++ {
-			if narrowAt(g, v) {
+			change, ok := narrowAt(g, v)
+			if !ok {
+				return changed, false
+			}
+			if change {
 				changed++
 			}
 		}
 	}
-	return changed
+	return changed, true
 }
 
-func narrowAt(g *Grid[Tile], at Vector) bool {
+func narrowAt(g *Grid[Tile], at Vector) (changed, ok bool) {
 	c, t, r, d, l := g.Neighbors(at)
 	if c.IsFixed() {
-		return false
+		return false, true
 	}
 
 	narrowed := constrain(t, r, d, l)
+	if bits.OnesCount8(byte(narrowed)) < 2 {
+		// nothing (or only one side) can connect
+		return false, false
+	}
+	if bits.OnesCount8(byte(narrowed&completed(t, r, d, l))) > 2 {
+		// three or more neighbours force a connection
+		return false, false
+	}
 	if narrowed != c {
 		g.MustSet(at, narrowed)
-		return true
+		return true, true
 	}
-
-	return false
+	return false, true
 }
 
 func deduceAt(g *Grid[Tile], at Vector) (changed bool) {
@@ -266,14 +302,18 @@ func deduceAt(g *Grid[Tile], at Vector) (changed bool) {
 	return false
 }
 
+func completed(t, r, d, l Tile) Tile {
+	tc, rc, dc, lc := complete[t], complete[r], complete[d], complete[l]
+	return Tile(tc<<3 | rc<<2 | dc<<1 | lc<<0)
+}
+
 func constrain(t, r, d, l Tile) Tile {
 	narrow := ((t&0b0010)<<2 | (r&0b0001)<<2 | (d&0b1000)>>2 | (l&0b0100)>>2)
 	if narrow.IsFixed() {
 		return narrow
 	}
 
-	tc, rc, dc, lc := complete[t], complete[r], complete[d], complete[l]
-	exact := narrow & Tile(tc<<3|rc<<2|dc<<1|lc<<0)
+	exact := narrow & completed(t, r, d, l)
 	if bits.OnesCount8(byte(exact)) == 2 {
 		return exact
 	}
@@ -282,11 +322,64 @@ func constrain(t, r, d, l Tile) Tile {
 }
 
 func Repair(g *Grid[Tile]) {
+	for step := 0; ; step++ {
+		if repairPass(g) == 0 {
+			return
+		}
+	}
 }
 
-func IsDamaged(g *Grid[Tile]) bool {
+func repairPass(g *Grid[Tile]) (repaired int) {
+	backup := slices.Clone(g.Data)
+	for at, tile := range g.All() {
+		if tile.IsComplete() || *tile == Obstruction {
+			continue
+		}
+
+		// partial is just what we know it might be
+		partial := *tile
+		ok := Tile(0)
+		// done is the bitmask for things we know for certain
+		_, t, r, d, l := g.Neighbors(at)
+		certain := partial & completed(t, r, d, l)
+		for _, maybe := range completeTiles {
+			// check whether the tile matches our constraints
+			if partial&maybe != maybe || certain&maybe != certain {
+				continue
+			}
+
+			if validRepair(g, at, maybe) {
+				ok |= maybe
+			}
+
+			copy(g.Data, backup)
+		}
+
+		if ok != *tile {
+			*tile = ok
+			Narrow(g)
+			copy(backup, g.Data)
+			repaired++
+		}
+	}
+
+	return repaired
+}
+
+func validRepair(g *Grid[Tile], at Vector, with Tile) bool {
+	g.Set(at, with)
+	if !Narrow(g) {
+		return false
+	}
+	if NeedsRepair(g) {
+		return CountLoops(g) == 0
+	}
+	return CountLoops(g) == 1
+}
+
+func NeedsRepair(g *Grid[Tile]) bool {
 	for _, tile := range g.Data {
-		if tile.IsDamaged() {
+		if !tile.IsFixed() {
 			return true
 		}
 	}
@@ -381,6 +474,10 @@ var complete = [0b10000]byte{
 	CornerJ:    1,
 }
 
+var completeTiles = [...]Tile{
+	Vertical, Horizontal, CornerF, Corner7, CornerL, CornerJ,
+}
+
 var reverse = [0b10000]Tile{
 	Up:    Down,
 	Right: Left,
@@ -441,88 +538,6 @@ var tileEnds = [...][2]Vector{
 	Corner7:    {{X: -1, Y: +0}, {X: +0, Y: +1}},
 	CornerL:    {{X: +1, Y: +0}, {X: +0, Y: -1}},
 	CornerJ:    {{X: -1, Y: +0}, {X: +0, Y: -1}},
-}
-
-func (tile Tile) Next(in Vector) Vector {
-	switch tile {
-	case Vertical:
-		if in.Y == -1 {
-			return Vector{Y: -1}
-		} else {
-			return Vector{Y: 1}
-		}
-	case Horizontal:
-		if in.X == -1 {
-			return Vector{X: -1}
-		} else {
-			return Vector{X: 1}
-		}
-	case CornerF:
-		if in.Y == -1 {
-			return Vector{X: 1}
-		} else {
-			return Vector{Y: 1}
-		}
-	case Corner7:
-		if in.Y == -1 {
-			return Vector{X: -1}
-		} else {
-			return Vector{Y: 1}
-		}
-	case CornerL:
-		if in.Y == 1 {
-			return Vector{X: 1}
-		} else {
-			return Vector{Y: -1}
-		}
-	case CornerJ:
-		if in.Y == 1 {
-			return Vector{X: -1}
-		} else {
-			return Vector{Y: -1}
-		}
-	}
-	panic("invalid")
-}
-
-func (tile Tile) ToLeft() Maybe {
-	if tile == Damaged {
-		return Unknown
-	}
-	if tile == Horizontal || tile == Corner7 || tile == CornerJ {
-		return True
-	}
-	return False
-}
-
-func (tile Tile) ToRight() Maybe {
-	if tile == Damaged {
-		return Unknown
-	}
-	if tile == Horizontal || tile == CornerF || tile == CornerL {
-		return True
-	}
-	return False
-}
-
-func (tile Tile) ToTop() Maybe {
-	if tile == Damaged {
-		return Unknown
-	}
-	if tile == Vertical || tile == CornerL || tile == CornerJ {
-		return True
-	}
-	return False
-}
-
-func (tile Tile) ToBottom() Maybe {
-	if tile == Damaged {
-		return Unknown
-	}
-	if tile == Vertical || tile == CornerF || tile == Corner7 {
-		return True
-	}
-	return False
 }
 
 var tileToRune = [...]string{
